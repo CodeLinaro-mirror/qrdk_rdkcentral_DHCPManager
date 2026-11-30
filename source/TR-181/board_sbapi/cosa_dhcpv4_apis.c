@@ -3639,6 +3639,7 @@ CosaDhcpInitJournal
             {
                  DHCPMGR_LOG_WARNING("%s-%d : Failed to read data from file \n", __FUNCTION__, __LINE__);
                  fclose( fileRead );
+                 free(data);
                  return ANSC_STATUS_FAILURE;
             }
          }

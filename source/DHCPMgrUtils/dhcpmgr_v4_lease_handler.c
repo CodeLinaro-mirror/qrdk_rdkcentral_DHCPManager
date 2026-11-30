@@ -226,7 +226,8 @@ int configureNetworkInterface(PCOSA_DML_DHCPC_FULL pDhcpc)
     }
 
     // Set the interface name
-    strncpy(ifr.ifr_name, pDhcpc->Cfg.Interface, IFNAMSIZ);
+    strncpy(ifr.ifr_name, pDhcpc->Cfg.Interface, IFNAMSIZ - 1);
+    ifr.ifr_name[IFNAMSIZ - 1] = '\0';
 
     // Set the IP address
     addr = (struct sockaddr_in*)&ifr.ifr_addr;
