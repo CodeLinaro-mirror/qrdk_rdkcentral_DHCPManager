@@ -119,11 +119,14 @@ static int get_and_fill_env_data (DHCPv4_PLUGIN_MSG *dhcpv4_data, udhcpc_env_t* 
       size_t routeLength = strlen(env);
       if (routeLength >= sizeof(dhcpv4_data->staticRoutes))
       {
-          DHCPMGR_LOG_ERROR("[%s-%d] Static routes option exceeds buffer size\n", __FUNCTION__, __LINE__);
-          return -1;
+          DHCPMGR_LOG_WARNING("[%s-%d] Ignoring static routes option that exceeds buffer size\n", __FUNCTION__, __LINE__);
+          dhcpv4_data->staticRoutes[0] = '\0';
       }
-      strncpy(dhcpv4_data->staticRoutes, env, sizeof(dhcpv4_data->staticRoutes) - 1);
-      dhcpv4_data->staticRoutes[sizeof(dhcpv4_data->staticRoutes) - 1] = '\0';
+      else
+      {
+          strncpy(dhcpv4_data->staticRoutes, env, sizeof(dhcpv4_data->staticRoutes) - 1);
+          dhcpv4_data->staticRoutes[sizeof(dhcpv4_data->staticRoutes) - 1] = '\0';
+      }
     }
    
     //need to handle the else case incase of DHCP_STATIC_ROUTES name is null
