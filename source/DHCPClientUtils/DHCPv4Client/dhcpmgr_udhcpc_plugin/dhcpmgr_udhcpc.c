@@ -118,7 +118,6 @@ static int get_and_fill_env_data (DHCPv4_PLUGIN_MSG *dhcpv4_data, udhcpc_env_t* 
     {
         /*CID : 43512 Fix: Ensure strncpy does not overflow the buffer */
           strncpy(dhcpv4_data->staticRoutes, env, sizeof(dhcpv4_data->staticRoutes) - 1);
-      }
     }
    
     //need to handle the else case incase of DHCP_STATIC_ROUTES name is null
