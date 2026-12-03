@@ -174,6 +174,7 @@ ifl_ret ifl_lock_init (ifl_lock_t** lock)
         {
             _what_is_the_problem(111, rc, "Mutex destroy failed");
         }
+        /*CID: 54374 Free the mutex to avoid memory leak*/
         free(mtLock);
         mtLock = NULL;
     }
