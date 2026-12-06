@@ -626,7 +626,8 @@ static int get_active_lanif(unsigned int insts[], unsigned int *num)
     ifl_get_event( "multinet-instances", active_insts, sizeof(active_insts));
     p = strtok(active_insts, " ");
 
-    while (p != NULL) {
+    /*H013*/
+    while (p != NULL && i < MAX_LAN_IF_NUM) {
         snprintf(buf, sizeof(buf), "multinet_%s-name", p);
         ifl_get_event( buf, if_name, sizeof(if_name));
         if (strstr(lan_pd_if, if_name)) { /*active interface and need prefix delegation*/
@@ -651,8 +652,14 @@ static int get_active_lanif(unsigned int insts[], unsigned int *num)
     }
 
     /* Get max count of IPv6 enabled interfaces, from received MSO prefix*/
+    /*H013*/
     if((delta_bits = 64 - mso_prefix.len) >= 0) {
-        max_active_if_count = 1 << delta_bits;
+        /* Cap before shifting: MAX_LAN_IF_NUM is 64 (1 << 6) under MULTILAN_FEATURE */
+        if (delta_bits >= 6) {
+            max_active_if_count = MAX_LAN_IF_NUM;
+        } else {
+            max_active_if_count = 1U << delta_bits;
+        }
     }
 
     l_iRet_Val = PSM_VALUE_GET_INS(L3_DM_PREFIX , &l3net_count, &l3net_ins);
@@ -666,7 +673,8 @@ static int get_active_lanif(unsigned int insts[], unsigned int *num)
 
     if((l_iRet_Val == CCSP_SUCCESS) && (l3net_count > 0)) {
 
-        for(idx = 0; (idx < l3net_count) && (i < max_active_if_count); idx++) {
+        /*H013*/
+        for(idx = 0; (idx < l3net_count) && (i < max_active_if_count) && (i < MAX_LAN_IF_NUM); idx++) {
             snprintf(psm_param, sizeof(psm_param), "%s%d.%s", L3_DM_PREFIX , l3net_ins[idx], L3_DM_IPV6_ENABLE_PREFIX);
             l_iRet_Val = PSM_VALUE_GET_STRING(psm_param, psm_get);
 
@@ -719,7 +727,8 @@ static int get_active_lanif(unsigned int insts[], unsigned int *num)
     ifl_get_event( "multinet-instances", active_insts, sizeof(active_insts));
     p = strtok(active_insts, " ");
 
-    while (p != NULL) {
+    /*H013*/
+    while (p != NULL && i < MAX_LAN_IF_NUM) {
         snprintf(buf, sizeof(buf), "multinet_%s-name", p);
         ifl_get_event( buf, if_name, sizeof(if_name));
         if (strstr(lan_pd_if, if_name)) { /*active interface and need prefix delegation*/

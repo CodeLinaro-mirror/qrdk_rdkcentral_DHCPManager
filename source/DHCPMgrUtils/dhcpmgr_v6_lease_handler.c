@@ -20,6 +20,8 @@
 #include "cosa_dhcpv6_apis.h"
 #include "dhcpv6_interface.h"
 #include <stdlib.h>
+#include <string.h>
+#include <arpa/inet.h>
 #include <sys/wait.h>
 #include "dhcpmgr_rbus_apis.h"
 #include "dhcpmgr_recovery_handler.h"
@@ -361,6 +363,16 @@ static void configureNetworkInterface(PCOSA_DML_DHCPCV6_FULL pDhcp6c)
 
     const char *interface = pDhcp6c->Cfg.Interface;
     const char *ipv6Address = pDhcp6c->currentLease->ia_na.address;
+    /*issue_Critical001*/
+    struct in6_addr parsedAddress;
+    if (strnlen(ipv6Address, sizeof(pDhcp6c->currentLease->ia_na.address)) ==
+            sizeof(pDhcp6c->currentLease->ia_na.address) ||
+        inet_pton(AF_INET6, ipv6Address, &parsedAddress) != 1)
+    {
+        DHCPMGR_LOG_ERROR("%s %d: Invalid IPv6 lease address; refusing to configure interface %s.\n",
+                __FUNCTION__, __LINE__, interface);
+        return;
+    }
     uint32_t preferedLifeTime = pDhcp6c->currentLease->ia_na.PreferedLifeTime;
     uint32_t validLifeTime = pDhcp6c->currentLease->ia_na.ValidLifeTime;
     // Set lifetime strings based on timeout values
