@@ -444,29 +444,45 @@ static int set_mta_config(const char *OptionValue, char *version)
     {
         /*CID: 66181 - opt122 going out of scope*/ 
         const char *opt122 = OptionValue;
+        /*H001*/
+        size_t remaining = strnlen(OptionValue, BUFLEN_256);
+        if (remaining == BUFLEN_256)
+        {
+            /* Reject: no NUL terminator within the field. */
+            DHCPMGR_LOG_ERROR("%s %d: Option 122 is not NUL-terminated within the field.\n", __FUNCTION__, __LINE__);
+            return -1;
+        }
 
         char subop[16] = {0};
         int len = 0;
         char buff[128] = {0};
 
-        while (strlen(opt122))
+        while (remaining >= 4)
         {
             // Get sub-option
             memset(subop, 0, sizeof(subop));
             memcpy(subop, opt122, 2);
             opt122 += 2;
+            remaining -= 2;
 
             // Get length of suboption value
             memset(buff, 0, sizeof(buff));
             memcpy(buff, opt122, 2);
             opt122 += 2;
+            remaining -= 2;
 
             len = atoi(buff);
+            if (len < 0 || (size_t)len > (sizeof(buff) - 1) / 2 ||
+                (size_t)len * 2 > remaining)
+            {
+                break;
+            }
 
             // Get value of the suboption
             memset(buff, 0, sizeof(buff));
             memcpy(buff, opt122, len * 2);
             opt122 += len * 2;
+            remaining -= (size_t)len * 2;
 
             if (atoi(subop) == 1)
             {
