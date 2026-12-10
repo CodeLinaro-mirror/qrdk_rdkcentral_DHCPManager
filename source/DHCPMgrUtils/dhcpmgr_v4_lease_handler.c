@@ -202,7 +202,9 @@ int DhcpMgr_GetBCastFromIpSubnetMask(const char* inIpStr, const char* inSubnetMa
    ip.s_addr = inet_addr(inIpStr);
    subnetMask.s_addr = inet_addr(inSubnetMaskStr);
    bCast.s_addr = ip.s_addr | ~subnetMask.s_addr;
-   strncpy(outBcastStr, inet_ntoa(bCast),strlen(inet_ntoa(bCast))+1);
+   /*CID: 72501 - buffer_size warning fix*/
+   strncpy(outBcastStr, inet_ntoa(bCast), BUFLEN_32);
+   outBcastStr[BUFLEN_32 - 1] = '\0';
 
    return ret;
 }

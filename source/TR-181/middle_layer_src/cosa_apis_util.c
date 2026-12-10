@@ -918,7 +918,9 @@ ANSC_STATUS fillCurrentPartnerId
         memset(buf, 0, sizeof(buf));
     if(ANSC_STATUS_SUCCESS == syscfg_get( NULL, "PartnerID", buf, sizeof(buf)))
     {
-         strncpy(pValue ,buf,strlen(buf));
+        /*CID: 48251, CID: 71800- Bound the copy by the caller's max length (*pulSize) and null terminate */
+         strncpy(pValue, buf, *pulSize);
+         pValue[*pulSize] = '\0';
          *pulSize = AnscSizeOfString(pValue);
          return ANSC_STATUS_SUCCESS;
     }
