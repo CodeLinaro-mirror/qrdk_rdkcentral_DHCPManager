@@ -3598,7 +3598,7 @@ CosaDhcpInitJournal
         cJSON *json = NULL;
         FILE *fileRead = NULL;
         char PartnerID[PARTNER_ID_LEN] = {0};
-        ULONG size = PARTNER_ID_LEN - 1;
+        ULONG size = sizeof(PartnerID);
         int len;
         errno_t rc = -1;
         int check_ret;
