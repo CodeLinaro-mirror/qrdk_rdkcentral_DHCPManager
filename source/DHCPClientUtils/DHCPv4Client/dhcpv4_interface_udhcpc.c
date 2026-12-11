@@ -121,7 +121,7 @@ static int hex_to_ascii(const char *hex, char *ascii, size_t ascii_len)
 /*H004*/
 static bool is_safe_vendor_class_value (const char *val)
 {
-    if (val == NULL || val[0] == '\0' || val[0] == '-')
+    if (val == NULL || val[0] == '\0')
         return false;
     for (size_t i = 0; val[i] != '\0'; i++)
     {
