@@ -918,9 +918,10 @@ ANSC_STATUS fillCurrentPartnerId
         memset(buf, 0, sizeof(buf));
     if(ANSC_STATUS_SUCCESS == syscfg_get( NULL, "PartnerID", buf, sizeof(buf)))
     {
-        /*CID: 71800 -  Bound the copy by the caller's max length (*pulSize) and null terminate */
-        /*CID: 48251 - Null Termination is not required as buf is already null terminated */
-         strncpy(pValue, buf, *pulSize);
+        /*CID: 71800, 48251 - Bound the copy and ensure null termination. */
+        if (*pulSize == 0)
+            return ANSC_STATUS_FAILURE;
+        safe_strcpy(pValue, buf, *pulSize);
          *pulSize = AnscSizeOfString(pValue);
          return ANSC_STATUS_SUCCESS;
     }
