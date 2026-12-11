@@ -2949,8 +2949,10 @@ CosaDmlDhcpv6cGetReceivedOptionCfg
         p_rcv = ACCESS_DHCPV6_RECV_LINK_OBJECT(pSLinkEntry);
         pSLinkEntry = AnscSListGetNextEntry(pSLinkEntry);
 
-        /* CID 75064 fix */
-        AnscCopyMemory( *ppEntry + ulIndex, p_rcv, (sizeof(*p_rcv)-1) );
+        /*CID: 47872  Copy payload fields individually instead of the whole container */
+        (*ppEntry)[ulIndex].Tag = p_rcv->Tag;
+        AnscCopyMemory( (*ppEntry)[ulIndex].Server, p_rcv->Server, sizeof(p_rcv->Server) );
+        AnscCopyMemory( (*ppEntry)[ulIndex].Value, p_rcv->Value, sizeof(p_rcv->Value) );
         AnscFreeMemory(p_rcv);
     }
 
