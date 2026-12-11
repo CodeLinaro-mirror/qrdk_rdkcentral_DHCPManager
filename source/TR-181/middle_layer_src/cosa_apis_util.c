@@ -921,7 +921,7 @@ ANSC_STATUS fillCurrentPartnerId
     if(ANSC_STATUS_SUCCESS == syscfg_get( NULL, "PartnerID", buf, sizeof(buf)))
     {
         /*CID: 71800, 48251 - Bound the copy and ensure null termination. */
-        safe_strcpy(pValue, buf, *pulSize-1);
+        strncpy(pValue, buf, *pulSize - 1);
          *pulSize = AnscSizeOfString(pValue);
          return ANSC_STATUS_SUCCESS;
     }
