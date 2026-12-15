@@ -22,6 +22,7 @@
 #include "util.h"
 #include "ifl.h"
 #include "ipc_msg.h"
+#include <telemetry_busmessage_sender.h>
 
 static int DhcpMgr_Option17Set_Common(const char *ifName, const char *OptionValue,uint32_t *ipv6_TimeOffset);
 #ifdef EROUTER_DHCP_OPTION_MTA
@@ -450,12 +451,19 @@ static int set_mta_config(const char *OptionValue, char *version)
         {
             /* Reject: no NUL terminator within the field. */
             DHCPMGR_LOG_ERROR("%s %d: Option 122 is not NUL-terminated within the field.\n", __FUNCTION__, __LINE__);
+            t2_event_d("DHCPMGR_ERROR_Dhcpv4MtaOption122Rejected", 1);
             return -1;
         }
 
         char subop[16] = {0};
         int len = 0;
         char buff[128] = {0};
+
+        /*H001*/
+        char primary[128] = {0};
+        char secondary[128] = {0};
+        bool primary_found = false;
+        bool secondary_found = false;
 
         while (remaining >= 4)
         {
@@ -471,11 +479,23 @@ static int set_mta_config(const char *OptionValue, char *version)
             opt122 += 2;
             remaining -= 2;
 
+            /*H001*/
+            if (buff[0] < '0' || buff[0] > '9' || buff[1] < '0' || buff[1] > '9' ||subop[0] < '0' || subop[0] > '9' ||subop[1] < '0' || subop[1] > '9')
+            {
+                DHCPMGR_LOG_ERROR("%s %d: Invalid DHCPv4 Option 122 sub-option format.\n",
+                                __FUNCTION__, __LINE__);
+                t2_event_d("DHCPMGR_ERROR_Dhcpv4MtaOption122Rejected", 1);
+                return -1;
+            }
+
             len = atoi(buff);
             if (len < 0 || (size_t)len > (sizeof(buff) - 1) / 2 ||
                 (size_t)len * 2 > remaining)
             {
-                break;
+                DHCPMGR_LOG_ERROR("%s %d: Invalid DHCPv4 Option 122 sub-option length %d with %zu bytes remaining.\n",
+                                  __FUNCTION__, __LINE__, len, remaining);
+                t2_event_d("DHCPMGR_ERROR_Dhcpv4MtaOption122Rejected", 1);
+                return -1;
             }
 
             // Get value of the suboption
@@ -486,15 +506,35 @@ static int set_mta_config(const char *OptionValue, char *version)
 
             if (atoi(subop) == 1)
             {
-                ifl_set_event("MTA_DHCPv4_PrimaryAddress", buff);
-                mta_param_rx = true;
+                snprintf(primary, sizeof(primary), "%s", buff);
+                primary_found = true;
             }
             else if (atoi(subop) == 2)
             {
-                ifl_set_event("MTA_DHCPv4_SecondaryAddress", buff);
-                mta_param_rx = true;
+                snprintf(secondary, sizeof(secondary), "%s", buff);
+                secondary_found = true;
             }
         }   
+        /*H001*/
+        if (remaining != 0)
+        {
+            DHCPMGR_LOG_ERROR("%s %d: Incomplete DHCPv4 Option 122 data.\n",
+                            __FUNCTION__, __LINE__);
+            t2_event_d("DHCPMGR_ERROR_Dhcpv4MtaOption122Rejected", 1);
+            return -1;
+        }
+
+        /* Apply events only after the whole option parsed successfully. */
+        if (primary_found)
+        {
+            ifl_set_event("MTA_DHCPv4_PrimaryAddress", primary);
+            mta_param_rx = true;
+        }
+        if (secondary_found)
+        {
+            ifl_set_event("MTA_DHCPv4_SecondaryAddress", secondary);
+            mta_param_rx = true;
+        }
     }
     else if (strcmp(version, "v6") == 0) 
     {
