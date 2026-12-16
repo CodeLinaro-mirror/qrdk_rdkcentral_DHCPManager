@@ -23,6 +23,7 @@
 #include "ifl.h"
 #include "ipc_msg.h"
 #include <telemetry_busmessage_sender.h>
+#include <ctype.h>
 
 static int DhcpMgr_Option17Set_Common(const char *ifName, const char *OptionValue,uint32_t *ipv6_TimeOffset);
 #ifdef EROUTER_DHCP_OPTION_MTA
@@ -480,7 +481,8 @@ static int set_mta_config(const char *OptionValue, char *version)
             remaining -= 2;
 
             /*H001*/
-            if (buff[0] < '0' || buff[0] > '9' || buff[1] < '0' || buff[1] > '9' ||subop[0] < '0' || subop[0] > '9' ||subop[1] < '0' || subop[1] > '9')
+            if (!isxdigit((unsigned char)buff[0]) || !isxdigit((unsigned char)buff[1]) ||
+                !isxdigit((unsigned char)subop[0]) || !isxdigit((unsigned char)subop[1]))
             {
                 DHCPMGR_LOG_ERROR("%s %d: Invalid DHCPv4 Option 122 sub-option format.\n",
                                 __FUNCTION__, __LINE__);
@@ -488,7 +490,8 @@ static int set_mta_config(const char *OptionValue, char *version)
                 return -1;
             }
 
-            len = atoi(buff);
+            int subop_code = (int)strtol(subop, NULL, 16);
+            len = (int)strtol(buff, NULL, 16);
             if (len < 0 || (size_t)len > (sizeof(buff) - 1) / 2 ||
                 (size_t)len * 2 > remaining)
             {
@@ -504,12 +507,12 @@ static int set_mta_config(const char *OptionValue, char *version)
             opt122 += len * 2;
             remaining -= (size_t)len * 2;
 
-            if (atoi(subop) == 1)
+            if (subop_code == 1)
             {
                 snprintf(primary, sizeof(primary), "%s", buff);
                 primary_found = true;
             }
-            else if (atoi(subop) == 2)
+            else if (subop_code == 2)
             {
                 snprintf(secondary, sizeof(secondary), "%s", buff);
                 secondary_found = true;
